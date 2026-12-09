@@ -49,11 +49,13 @@ jobs:
 
       - name: Results are what they should be
         shell: bash
+        env:
+          VERDICTS: ${{ steps.bad.outputs.verdicts }}
         run: |
           set -x
           test "${{ steps.good.outputs.checked }}" = 2
           test "${{ steps.good.outputs.bad }}" = 0
           test "${{ steps.bad.outcome }}" = failure
-          test "${{ steps.bad.outputs.verdicts }}" = '{"challenge": 1, "rate_limited": 1}'
+          test "$VERDICTS" = '{"challenge": 1, "rate_limited": 1}'
           test "${{ steps.data.outcome }}" = failure
           test "${{ steps.data.outputs.data-ok }}" = false

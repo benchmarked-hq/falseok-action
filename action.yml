@@ -53,7 +53,7 @@ inputs:
   falseok-version:
     description: The falseok version to install from PyPI.
     required: false
-    default: "0.7.0"
+    default: "0.8.0"
 
 outputs:
   checked:

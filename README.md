@@ -79,7 +79,7 @@ Report only, never fail, and use the counts in a later step:
 | `data` | | a dataset (`.json`, `.jsonl`, `.csv`) checked for silent breakage |
 | `data-baseline` | | the last good dataset to compare `data` against |
 | `max-drop` | `0.2` | row loss allowed against the baseline |
-| `falseok-version` | `0.7.0` | the falseok version installed from PyPI |
+| `falseok-version` | `0.8.0` | the falseok version installed from PyPI |
 
 ## Outputs
 

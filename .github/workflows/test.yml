@@ -1,0 +1,59 @@
+name: test
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Good pages pass
+        id: good
+        uses: ./
+        with:
+          pages: tests/good/*.html
+          api: tests/good/*.json
+          expect: Blue mug
+
+      - name: A block page and an error answer fail
+        id: bad
+        continue-on-error: true
+        uses: ./
+        with:
+          pages: tests/bad/*.html
+          api: tests/bad/*.json
+
+      - name: A dataset that lost rows fails
+        id: data
+        continue-on-error: true
+        uses: ./
+        with:
+          data: tests/today.json
+          data-baseline: tests/baseline.json
+
+      - name: Report only never fails
+        uses: ./
+        with:
+          pages: tests/bad/*.html
+          fail-on: none
+
+      - name: Results are what they should be
+        shell: bash
+        run: |
+          set -x
+          test "${{ steps.good.outputs.checked }}" = 2
+          test "${{ steps.good.outputs.bad }}" = 0
+          test "${{ steps.bad.outcome }}" = failure
+          test "${{ steps.bad.outputs.verdicts }}" = '{"challenge": 1, "rate_limited": 1}'
+          test "${{ steps.data.outcome }}" = failure
+          test "${{ steps.data.outputs.data-ok }}" = false

@@ -1,0 +1,99 @@
+name: falseok scraper check
+description: Fail CI when a scraper saves block pages, captchas, login walls or empty shells that came back 200 OK.
+author: Benchmarked
+branding:
+  icon: shield
+  color: orange
+
+inputs:
+  pages:
+    description: Saved HTML pages to check, one glob per line (e.g. output/**/*.html).
+    required: false
+    default: ""
+  api:
+    description: Saved JSON API answers to check, one glob per line.
+    required: false
+    default: ""
+  urls:
+    description: Addresses to fetch once and check, one per line (a plain GET from the runner, no browser).
+    required: false
+    default: ""
+  expect:
+    description: Texts a good page or answer contains, one per line (any one is enough); without them an ok-looking answer is missing_content.
+    required: false
+    default: ""
+  allow:
+    description: Categories you accept as fine, comma or line separated (e.g. login_wall when you scrape behind a login).
+    required: false
+    default: ""
+  empty-is-error:
+    description: Treat an empty JSON answer ([], {}, {"data": []}) as empty_shell instead of a low-confidence ok.
+    required: false
+    default: "false"
+  fail-on:
+    description: "Which verdicts fail the job: any (every verdict but ok), blocks (challenge, captcha, rate_limited, soft_block, login_wall, consent_wall) or none (report only)."
+    required: false
+    default: any
+  max-bad:
+    description: Share of failing answers allowed before the job fails, from 0 to 1 (0.05 = 5%).
+    required: false
+    default: "0"
+  data:
+    description: "A dataset your scraper produced (.json, .jsonl or .csv), checked for silent breakage: rows lost, fields gone or empty."
+    required: false
+    default: ""
+  data-baseline:
+    description: The last good dataset to compare data against.
+    required: false
+    default: ""
+  max-drop:
+    description: Row loss allowed for data against data-baseline (default 0.2 = 20%).
+    required: false
+    default: ""
+  falseok-version:
+    description: The falseok version to install from PyPI.
+    required: false
+    default: "0.7.0"
+
+outputs:
+  checked:
+    description: How many pages, answers and URLs were checked.
+    value: ${{ steps.check.outputs.checked }}
+  bad:
+    description: How many of them failed under fail-on.
+    value: ${{ steps.check.outputs.bad }}
+  verdicts:
+    description: 'Count per verdict as JSON, e.g. {"captcha": 2, "ok": 48}.'
+    value: ${{ steps.check.outputs.verdicts }}
+  data-ok:
+    description: true when the dataset check passed or was not asked for.
+    value: ${{ steps.check.outputs.data-ok }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install falseok
+      shell: bash
+      env:
+        FALSEOK_VERSION: ${{ inputs.falseok-version }}
+      run: |
+        PY=python3; "$PY" --version >/dev/null 2>&1 || PY=python
+        "$PY" -m pip install --quiet --disable-pip-version-check --user "falseok==${FALSEOK_VERSION}" \
+          || "$PY" -m pip install --quiet --disable-pip-version-check --break-system-packages --user "falseok==${FALSEOK_VERSION}"
+        echo "FALSEOK_PY=$PY" >> "$GITHUB_ENV"
+    - name: Check
+      id: check
+      shell: bash
+      env:
+        INPUT_PAGES: ${{ inputs.pages }}
+        INPUT_API: ${{ inputs.api }}
+        INPUT_URLS: ${{ inputs.urls }}
+        INPUT_EXPECT: ${{ inputs.expect }}
+        INPUT_ALLOW: ${{ inputs.allow }}
+        INPUT_EMPTY_IS_ERROR: ${{ inputs.empty-is-error }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_MAX_BAD: ${{ inputs.max-bad }}
+        INPUT_DATA: ${{ inputs.data }}
+        INPUT_DATA_BASELINE: ${{ inputs.data-baseline }}
+        INPUT_MAX_DROP: ${{ inputs.max-drop }}
+      run: '"$FALSEOK_PY" "$GITHUB_ACTION_PATH/check.py"'

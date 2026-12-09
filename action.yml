@@ -27,7 +27,7 @@ inputs:
     required: false
     default: ""
   empty-is-error:
-    description: Treat an empty JSON answer ([], {}, {"data": []}) as empty_shell instead of a low-confidence ok.
+    description: 'Treat an empty JSON answer ([], {}, {"data": []}) as empty_shell instead of a low-confidence ok.'
     required: false
     default: "false"
   fail-on:

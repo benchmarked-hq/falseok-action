@@ -41,6 +41,12 @@ jobs:
           data: tests/today.json
           data-baseline: tests/baseline.json
 
+      - name: A healthy dataset passes
+        id: healthy
+        uses: ./
+        with:
+          data: tests/baseline.json
+
       - name: Report only never fails
         uses: ./
         with:
@@ -59,3 +65,4 @@ jobs:
           test "$VERDICTS" = '{"challenge": 1, "rate_limited": 1}'
           test "${{ steps.data.outcome }}" = failure
           test "${{ steps.data.outputs.data-ok }}" = false
+          test "${{ steps.healthy.outputs.data-ok }}" = true

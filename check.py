@@ -148,6 +148,10 @@ def main():
             data_report = json.loads(run.stdout)
         except ValueError:
             fail_input(f"data check could not run: {(run.stderr or run.stdout).strip()[-500:]}")
+        if "results" in data_report:  # falseok 0.9 and later: one envelope for every check
+            if not data_report["results"]:
+                fail_input("data check could not run: " + "; ".join(e["error"] for e in data_report["errors"]))
+            data_report = data_report["results"][0]
         data_failed = not data_report.get("ok", False) and fail_on != "none"
         for issue in data_report.get("issues", []):
             level = "error" if data_failed else "warning"
